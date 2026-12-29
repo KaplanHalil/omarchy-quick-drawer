@@ -3,26 +3,20 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+// Qt 6.12 has a Color of its own, so the theme's is named in full.
+import qs.Commons as Commons
 import qs.Ui
 
 // Quick Drawer: one bar mark that opens a card of quick toggles,
 // panel shortcuts and user-defined command tiles.
 //
-// This is a clone of omarchy.indicators on purpose. The clone keeps the
-// source-specific first-party service access (idle, night light,
-// notifications), which is what makes those toggles work without shelling
-// out and polling. Screensaver, suspend and touchpad are plain Omarchy
-// toggle flags, so they go through the CLI helpers.
+// This is a clone of omarchy.indicators on purpose, so Omarchy's own
+// "omarchy.indicators refresh" calls reach it. Since Omarchy 4.6 a bar widget
+// gets no handle on the idle, night light and notification services, so every
+// toggle goes through the CLI helpers and reads its state back from them.
 BarWidget {
   id: root
   moduleName: "omarchy.indicators"
-
-  readonly property var idleService: bar && bar.shell
-    ? bar.shell.firstPartyServiceFor("omarchy.idle") : null
-  readonly property var nightlightService: bar && bar.shell
-    ? bar.shell.firstPartyServiceFor("omarchy.nightlight") : null
-  readonly property var notificationService: bar && bar.shell
-    ? bar.shell.firstPartyServiceFor("omarchy.notifications") : null
 
   property bool drawerOpen: false
   property string view: "grid"
@@ -97,7 +91,6 @@ BarWidget {
   })
 
   readonly property var thirdPartyIcons: ({
-    "io.github.kaplanhalil.gazette": "\uf09e",
     "io.github.kaplanhalil.topstats": "\uf2db",
     "jankeesvw.notification-center": "󰂚",
     "ubeyidah.omaclock": "󰥔",
@@ -106,12 +99,12 @@ BarWidget {
     "omaplug": "\uf1e6"
   })
 
-  readonly property bool caffeineOn: idleService ? idleService.stayAwake === true : false
-  readonly property bool nightLightOn: nightlightService ? nightlightService.enabled === true : false
-  readonly property bool dndOn: notificationService ? notificationService.doNotDisturb === true : false
+  property bool caffeineOn: false
+  property bool nightLightOn: false
+  property bool dndOn: false
   readonly property bool anyQuickToggle: caffeineOn || nightLightOn || dndOn
   readonly property bool opened: drawerOpen
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color mutedColor: Util.alpha(foreground, 0.55)
 
   // Touchpad disappears from the grid when the machine has no touchpad.
@@ -950,9 +943,25 @@ BarWidget {
   // ---------------------------------------------------------------- state
 
   function refreshDynamic() {
+    refreshQuickToggles()
     refreshFlags()
     refreshTouchpad()
     if (!reminderState.running) reminderState.running = true
+  }
+
+  function refreshQuickToggles() {
+    if (!caffeineState.running) caffeineState.running = true
+    if (!nightLightState.running) nightLightState.running = true
+    if (!dndState.running) dndState.running = true
+  }
+
+  // The helpers print {"enabled": true, ...}. Anything else reads as off.
+  function statusEnabled(text) {
+    try {
+      return JSON.parse(String(text || "").trim()).enabled === true
+    } catch (error) {
+      return false
+    }
   }
 
   function refreshFlags() {
@@ -966,17 +975,15 @@ BarWidget {
   }
 
   function toggleCaffeine() {
-    // setIdleEnabled takes "idle enabled", which is the inverse of stay-awake.
-    // Passing the current stay-awake value is what toggles it.
-    if (idleService) idleService.setIdleEnabled(caffeineOn)
+    if (!caffeineToggle.running) caffeineToggle.running = true
   }
 
   function toggleNightLight() {
-    if (nightlightService) nightlightService.setNightlight(!nightLightOn)
+    if (!nightLightToggle.running) nightLightToggle.running = true
   }
 
   function toggleDnd() {
-    if (notificationService) notificationService.setDoNotDisturb(!dndOn)
+    if (!dndToggle.running) dndToggle.running = true
   }
 
   function toggleScreensaver() {
@@ -1025,6 +1032,51 @@ BarWidget {
     function panelHostingStatus(): string { return root.panelHostingStatus() }
     function extensionStatus(): string { return root.extensionStatus() }
     function refreshExtensions(): void { root.refreshExtensions() }
+  }
+
+  Process {
+    id: caffeineState
+    command: ["omarchy-toggle-idle", "--status"]
+    stdout: StdioCollector { onStreamFinished: root.caffeineOn = root.statusEnabled(text) }
+  }
+
+  Process {
+    id: nightLightState
+    command: ["omarchy-toggle-nightlight", "--status"]
+    stdout: StdioCollector { onStreamFinished: root.nightLightOn = root.statusEnabled(text) }
+  }
+
+  Process {
+    id: dndState
+    command: ["omarchy-shell", "notifications", "isDnd"]
+    stdout: StdioCollector { onStreamFinished: root.dndOn = String(text || "").trim() === "on" }
+  }
+
+  Process {
+    id: caffeineToggle
+    command: ["omarchy-toggle-idle"]
+    onExited: function(code) { root.refreshQuickToggles() }
+  }
+
+  Process {
+    id: nightLightToggle
+    command: ["omarchy-toggle-nightlight"]
+    onExited: function(code) { root.refreshQuickToggles() }
+  }
+
+  Process {
+    id: dndToggle
+    command: ["omarchy-shell", "notifications", "toggleDnd"]
+    onExited: function(code) { root.refreshQuickToggles() }
+  }
+
+  // Keybinds and other widgets flip these too, and nothing announces it, so
+  // the dot on the bar mark catches up on its own.
+  Timer {
+    interval: 30000
+    repeat: true
+    running: true
+    onTriggered: root.refreshQuickToggles()
   }
 
   Process {
@@ -1145,7 +1197,7 @@ BarWidget {
     width: Style.space(3)
     height: width
     radius: width / 2
-    color: Color.accent
+    color: Commons.Color.accent
     anchors.top: parent.top
     anchors.right: parent.right
     anchors.topMargin: Style.space(2)

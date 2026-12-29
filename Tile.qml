@@ -1,5 +1,7 @@
 import QtQuick
 import qs.Commons
+// Qt 6.12 has a Color of its own, so the theme's is named in full.
+import qs.Commons as Commons
 
 // One tile in the drawer: a glyph, a short label and a state line. The tile
 // owns no state; the drawer passes the label, icon, state, click and reorder
@@ -32,8 +34,8 @@ Item {
 
   opacity: dragActive ? 0.25 : 1
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color activeColor: Color.accent
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color activeColor: Commons.Color.accent
   readonly property color mutedColor: Util.alpha(foreground, 0.55)
   readonly property bool highlighted: (active && !action) || dropTarget
 

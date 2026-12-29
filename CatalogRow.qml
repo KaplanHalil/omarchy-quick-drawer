@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
+// Qt 6.12 has a Color of its own, so the theme's is named in full.
+import qs.Commons as Commons
 import qs.Ui
 
 // One row in the "Add tiles" catalog. The whole row toggles the tile; the
@@ -19,7 +21,7 @@ Item {
   visible: available
   implicitHeight: available ? Style.space(52) : 0
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color mutedColor: Util.alpha(foreground, 0.55)
 
   Rectangle {
@@ -80,7 +82,7 @@ Item {
       Layout.alignment: Qt.AlignVCenter
       checked: root.checked
       foreground: root.foreground
-      accent: Color.accent
+      accent: Commons.Color.accent
       onToggled: root.toggled()
     }
   }

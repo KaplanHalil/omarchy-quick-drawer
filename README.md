@@ -12,15 +12,15 @@ Quick Drawer puts the things you reach for all day — caffeine, night light,
 do-not-disturb, screensaver and suspend — behind one bar mark. Add panel
 shortcuts, installed extensions and your own command tiles from the catalogue.
 
-> This is a clone of Omarchy's `omarchy.indicators` widget. The clone keeps
-> the source-specific first-party service access, so the service-backed
-> toggles work without shelling out and polling.
+> This is a clone of Omarchy's `omarchy.indicators` widget. Every toggle
+> goes through Omarchy's own `omarchy-toggle-*` and `omarchy-shell` commands,
+> which is the access Omarchy 4.6 leaves to bar widgets.
 
 ## Features
 
 - One sliders mark in any bar section.
 - A card that opens under the widget's bar slot and stays on screen.
-- Service-backed **Caffeine**, **Night Light** and **DND** toggles.
+- **Caffeine**, **Night Light** and **DND** toggles.
 - **Screensaver**, **Suspend** and **Touchpad** flag toggles.
 - Panel shortcuts for **Audio**, **Network**, **Power** and **Monitor**.
   Enabling one hides its bar icon and opens the panel from the drawer.
@@ -106,7 +106,7 @@ Two modes are used:
 
 - **Panel mode** — the extension has a panel. The panel opens below the Quick
   Drawer mark, with the extension's own services and data intact. Examples:
-  Gazette, Omapop, Clock, Weather, Agents, Notification Center, TopStats.
+  Omapop, Clock, Weather, Agents, Notification Center, TopStats.
 - **Action mode** — the extension has no anchorable panel. Clicking the tile
   triggers the extension's primary bar button. Examples: OmaSettings,
   Keyboard layout, System update, Omarchy menu.
@@ -147,9 +147,9 @@ omarchy-shell omarchy.indicators toggleSuspend
 omarchy-shell omarchy.indicators addTile audio
 omarchy-shell omarchy.indicators removeTile audio
 omarchy-shell omarchy.indicators openPanel audio
-omarchy-shell omarchy.indicators addTile ext:io.github.kaplanhalil.gazette
-omarchy-shell omarchy.indicators removeTile ext:io.github.kaplanhalil.gazette
-omarchy-shell omarchy.indicators openPanel ext:io.github.kaplanhalil.gazette
+omarchy-shell omarchy.indicators addTile ext:io.github.kaplanhalil.topstats
+omarchy-shell omarchy.indicators removeTile ext:io.github.kaplanhalil.topstats
+omarchy-shell omarchy.indicators openPanel ext:io.github.kaplanhalil.topstats
 omarchy-shell omarchy.indicators extensionStatus
 ```
 
